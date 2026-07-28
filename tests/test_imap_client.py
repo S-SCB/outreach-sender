@@ -85,3 +85,17 @@ def test_fetch_new_messages_returns_empty_when_no_new_uids():
             last_uid=10,
         )
         assert results == []
+
+def test_fetch_new_messages_filters_out_stale_uids_at_or_below_last_seen():
+    with patch("app.email_sender.imap_client.imaplib.IMAP4_SSL") as mock_imap_cls:
+        mock_imap = MagicMock()
+        mock_imap_cls.return_value = mock_imap
+        # Server echoes back the already-seen UID instead of an empty range.
+        mock_imap.search.return_value = ("OK", [b"10"])
+        results = imap_client.fetch_new_messages(
+            {"imap_host": "imap.gmail.com", "imap_port": 993,
+             "email": "a@gmail.com", "app_password": "secret"},
+            last_uid=10,
+        )
+        assert results == []
+        mock_imap.fetch.assert_not_called()
