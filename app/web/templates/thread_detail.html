@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ thread.company or thread.to_email }}</h1>
+<p>Status: {{ thread.status }} {% if thread.status_locked %}(locked){% endif %}</p>
+
+<h2>Conversation</h2>
+<ul>
+  {% for e in timeline %}
+    {% if e.type == "send" %}
+      <li>[{{ e.at }}] SENT ({{ e.row.status }}): {{ e.row.subject }}</li>
+    {% else %}
+      <li>[{{ e.at }}] {{ e.row.kind|upper }} from {{ e.row.from_addr }}: {{ e.row.subject }} - {{ e.row.snippet }}</li>
+    {% endif %}
+  {% endfor %}
+</ul>
+
+<h2>Manual status override</h2>
+<form method="post" action="/threads/{{ thread.id }}/status">
+  <select name="status">
+    <option value="active">Active</option>
+    <option value="paused">Paused</option>
+    <option value="replied">Replied</option>
+    <option value="bounced">Bounced</option>
+    <option value="completed">Completed</option>
+  </select>
+  <input name="reason" placeholder="Reason">
+  <button type="submit">Set status</button>
+</form>
+
+<h2>Edit cadence</h2>
+<form method="post" action="/threads/{{ thread.id }}/cadence">
+  <input name="cadence_days" value="{{ thread.cadence_days }}">
+  <button type="submit">Save cadence</button>
+</form>
+
+<h2>Status history</h2>
+<ul>
+  {% for h in history %}
+  <li>[{{ h.changed_at }}] {{ h.old_status }} -> {{ h.new_status }} ({{ h.changed_by }}: {{ h.reason }})</li>
+  {% endfor %}
+</ul>
+{% endblock %}
