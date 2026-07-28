@@ -1,0 +1,8 @@
+body { font-family: sans-serif; margin: 0; padding: 0; }
+nav { display: flex; gap: 1rem; padding: 1rem; background: #222; }
+nav a { color: white; text-decoration: none; }
+main { padding: 1.5rem; max-width: 900px; margin: 0 auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
+.warning { color: #b00; font-weight: bold; }
+.cap-blocked { color: white; background: #b00; padding: 0.3rem 0.6rem; }
