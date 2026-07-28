@@ -12,6 +12,7 @@ from app.jobs import scheduler_job, imap_poll_job
 from app.web.routers import accounts as accounts_router
 from app.web.routers import settings as settings_router
 from app.web.routers import compose as compose_router
+from app.web.routers import thread_create as thread_create_router
 
 templates = Jinja2Templates(directory="app/web/templates")
 
@@ -50,6 +51,7 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(accounts_router.router)
 app.include_router(settings_router.router)
 app.include_router(compose_router.router)
+app.include_router(thread_create_router.router)
 app.mount("/static", StaticFiles(directory="app/web/static"), name="static")
 
 @app.get("/", response_class=HTMLResponse)

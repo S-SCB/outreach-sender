@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>New Thread</h1>
+<form method="post" action="/threads/new">
+  <input name="company" placeholder="Company"><br>
+  <input name="contact_label" placeholder="Contact name"><br>
+  <input name="to_email" placeholder="To" required><br>
+  <input name="cc_email" placeholder="CC"><br>
+  <input name="bcc_email" placeholder="BCC"><br>
+  <select name="from_account" required>
+    {% for a in accounts %}<option value="{{ a.email }}">{{ a.email }}</option>{% endfor %}
+  </select><br>
+  <input name="cadence_days" placeholder="Cadence days e.g. 5,11,18" required><br>
+  <select name="post_cadence_behavior">
+    <option value="complete">Mark completed after last step</option>
+    <option value="manual_task">Create manual follow-up task after last step</option>
+    <option value="keep_active">Keep active until manually closed</option>
+  </select><br>
+
+  <h3>Base email</h3>
+  <input name="base_subject" placeholder="Subject" required><br>
+  <textarea name="base_body" placeholder="Body" rows="6" required></textarea><br>
+  <label><input type="radio" name="base_mode" value="send_now" checked> Send now</label>
+  <label><input type="radio" name="base_mode" value="schedule"> Schedule for</label>
+  <input type="datetime-local" name="base_scheduled_for"><br>
+
+  <h3>Follow-ups</h3>
+  <label><input type="radio" name="follow_up_mode" value="remind_later" checked>
+    Remind me when each is due (write body later)</label><br>
+  <label><input type="radio" name="follow_up_mode" value="write_now">
+    Write and schedule all follow-ups now</label><br>
+  <p><em>If writing now, fill in a subject/body pair per cadence day using field
+  names <code>followup_subject_{day}</code> / <code>followup_body_{day}</code>
+  (e.g. <code>followup_subject_5</code>) — the compose UI polish (dynamically
+  generating one block per day typed into "Cadence days") is a template/JS
+  detail, not a data-model concern, and can be refined post-MVP.</em></p>
+  <input name="followup_subject_5" placeholder="Day 5 subject (if used)">
+  <textarea name="followup_body_5" placeholder="Day 5 body (if used)" rows="4"></textarea><br>
+  <input name="followup_subject_11" placeholder="Day 11 subject (if used)">
+  <textarea name="followup_body_11" placeholder="Day 11 body (if used)" rows="4"></textarea><br>
+  <input name="followup_subject_18" placeholder="Day 18 subject (if used)">
+  <textarea name="followup_body_18" placeholder="Day 18 body (if used)" rows="4"></textarea><br>
+
+  <button type="submit">Create thread</button>
+</form>
+{% endblock %}
