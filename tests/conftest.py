@@ -21,3 +21,11 @@ def client(tmp_path, monkeypatch):
     import app.main as main_module
     importlib.reload(main_module)
     return TestClient(main_module.app)
+
+@pytest.fixture
+def db_direct(client):
+    from app.config import get_settings
+    from app.db.connection import get_connection
+    conn = get_connection(get_settings().db_path)
+    yield conn
+    conn.close()
