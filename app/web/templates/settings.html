@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Settings</h1>
+<form method="post" action="/settings">
+  <label>Default daily cap <input name="default_daily_cap" value="{{ default_daily_cap }}"></label><br>
+  <label>Scheduler check interval (min) <input name="scheduler_interval_minutes" value="{{ scheduler_interval_minutes }}"></label><br>
+  <label>IMAP poll interval (min) <input name="imap_poll_interval_minutes" value="{{ imap_poll_interval_minutes }}"></label><br>
+  <button type="submit">Save</button>
+</form>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Accounts</h1>
+<table>
+  <tr><th>Email</th><th>Domain</th><th>Active</th><th>Cap override</th><th>Hard block</th><th></th></tr>
+  {% for a in accounts %}
+  <tr>
+    <td>{{ a.email }}</td><td>{{ a.domain }}</td><td>{{ "Yes" if a.active else "No" }}</td>
+    <td>{{ a.daily_cap_override or "" }}</td><td>{{ "On" if a.hard_block_enabled else "Off" }}</td>
+    <td>
+      <form method="post" action="/accounts/{{ a.email }}/toggle-active">
+        <button type="submit">{{ "Deactivate" if a.active else "Activate" }}</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Add account</h2>
+<form method="post" action="/accounts">
+  <input name="email" placeholder="email" required>
+  <input name="app_password" placeholder="App Password" required>
+  <input name="display_name" placeholder="Display name">
+  <input name="domain" placeholder="domain (e.g. gmail.com)" required>
+  <input name="smtp_host" value="smtp.gmail.com" required>
+  <input name="smtp_port" value="587" required>
+  <input name="imap_host" value="imap.gmail.com" required>
+  <input name="imap_port" value="993" required>
+  <button type="submit">Add account</button>
+</form>
+{% endblock %}
