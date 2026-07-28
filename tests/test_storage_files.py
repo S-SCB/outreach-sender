@@ -16,3 +16,17 @@ def test_resolve_path(tmp_path):
     rel = files.save(str(tmp_path), "send", 3, "resume.pdf", b"content")
     resolved = files.resolve_path(str(tmp_path), rel)
     assert resolved.exists()
+
+
+def test_save_strips_path_traversal_from_filename(tmp_path):
+    # Security test: filename with path traversal should be stripped
+    rel = files.save(str(tmp_path), "send", 3, "../../etc/passwd", b"x")
+    assert rel == "send/3/passwd"
+
+    # Verify file was written in the correct subdirectory
+    file_path = tmp_path / rel
+    assert file_path.exists()
+    assert file_path.read_bytes() == b"x"
+
+    # Ensure no files were created outside send/3/
+    assert not (tmp_path / "etc").exists()
