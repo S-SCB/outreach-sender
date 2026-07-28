@@ -9,21 +9,21 @@ def run_once(conn, attachments_base_dir: str, now: datetime | None = None) -> in
     now = now or datetime.now()
     sent_count = 0
     for send_row in sends_repo.due_now(conn, now.isoformat()):
-        account = accounts_repo.get(conn, send_row["from_account"])
-        message_id = make_msgid()
-        attachment_tuples = []
-        for att in attachments_repo.list_for(conn, "send", send_row["id"]):
-            content = files.read(attachments_base_dir, att["stored_path"])
-            attachment_tuples.append((att["filename"], content, att["content_type"]))
-
-        message = smtp_client.build_message(
-            from_addr=account["email"], to_email=send_row["to_email"],
-            cc_email=send_row["cc_email"], bcc_email=send_row["bcc_email"],
-            subject=send_row["subject"], body_html=send_row["body_html"],
-            body_text=send_row["body_text"], message_id=message_id,
-            in_reply_to=send_row["in_reply_to"], attachments=attachment_tuples,
-        )
         try:
+            account = accounts_repo.get(conn, send_row["from_account"])
+            message_id = make_msgid()
+            attachment_tuples = []
+            for att in attachments_repo.list_for(conn, "send", send_row["id"]):
+                content = files.read(attachments_base_dir, att["stored_path"])
+                attachment_tuples.append((att["filename"], content, att["content_type"]))
+
+            message = smtp_client.build_message(
+                from_addr=account["email"], to_email=send_row["to_email"],
+                cc_email=send_row["cc_email"], bcc_email=send_row["bcc_email"],
+                subject=send_row["subject"], body_html=send_row["body_html"],
+                body_text=send_row["body_text"], message_id=message_id,
+                in_reply_to=send_row["in_reply_to"], attachments=attachment_tuples,
+            )
             smtp_client.send(
                 {"smtp_host": account["smtp_host"], "smtp_port": account["smtp_port"],
                  "email": account["email"], "app_password": account["app_password"]},

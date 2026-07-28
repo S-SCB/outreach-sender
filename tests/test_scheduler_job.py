@@ -38,6 +38,26 @@ def test_run_once_ignores_not_yet_due(db, tmp_path):
         assert count == 0
         mock_send.assert_not_called()
 
+def test_run_once_continues_after_one_row_fails(db, tmp_path):
+    accounts_repo.create(db, **make_account())
+    sid1 = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                              subject="Hi 1", body_text="hi",
+                              scheduled_for=(datetime.now() - timedelta(minutes=2)).isoformat(),
+                              status="scheduled")
+    sid2 = sends_repo.create(db, to_email="x2@y.com", from_account="a@gmail.com",
+                              subject="Hi 2", body_text="hi",
+                              scheduled_for=(datetime.now() - timedelta(minutes=1)).isoformat(),
+                              status="scheduled")
+    with patch("app.jobs.scheduler_job.smtp_client.send",
+               side_effect=[Exception("smtp down"), None]):
+        count = scheduler_job.run_once(db, str(tmp_path))
+    assert count == 1
+    row1 = sends_repo.get(db, sid1)
+    row2 = sends_repo.get(db, sid2)
+    assert row1["status"] == "failed"
+    assert row2["status"] == "sent"
+    assert row2["message_id"]
+
 def test_run_once_also_applies_post_cadence_behavior(db, tmp_path):
     from app.db import threads_repo
     accounts_repo.create(db, **make_account())
