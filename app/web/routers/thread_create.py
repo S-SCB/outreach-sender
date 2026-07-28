@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.web.deps import get_db
 from app.db import accounts_repo, threads_repo, sends_repo
-from app.services import jitter
+from app.services import caps, jitter
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/web/templates")
@@ -19,6 +19,13 @@ def new_thread_form(request: Request, db=Depends(get_db)):
 async def create_thread(request: Request, db=Depends(get_db)):
     form = await request.form()
     cadence_days = [int(d.strip()) for d in form["cadence_days"].split(",") if d.strip()]
+
+    cap_result = caps.check(db, form["from_account"])
+    if cap_result["hard_blocked"]:
+        return templates.TemplateResponse("thread_new.html", {
+            "request": request, "accounts": accounts_repo.list_active(db),
+            "error": f"Daily cap ({cap_result['cap']}) reached for {form['from_account']}; hard block is on.",
+        })
 
     thread_id = threads_repo.create(
         db, to_email=form["to_email"], from_account=form["from_account"],
