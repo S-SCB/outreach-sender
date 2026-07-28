@@ -1,0 +1,53 @@
+from datetime import datetime, timedelta
+from unittest.mock import patch
+from app.db import accounts_repo, sends_repo
+from app.jobs import scheduler_job
+from tests.test_accounts_repo import make_account
+
+def test_run_once_sends_due_and_marks_sent(db, tmp_path):
+    accounts_repo.create(db, **make_account())
+    sid = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                             subject="Hi", body_text="hi",
+                             scheduled_for=(datetime.now() - timedelta(minutes=1)).isoformat(),
+                             status="scheduled")
+    with patch("app.jobs.scheduler_job.smtp_client.send") as mock_send:
+        count = scheduler_job.run_once(db, str(tmp_path))
+        assert count == 1
+        mock_send.assert_called_once()
+    row = sends_repo.get(db, sid)
+    assert row["status"] == "sent"
+    assert row["message_id"]
+
+def test_run_once_marks_failed_on_smtp_error(db, tmp_path):
+    accounts_repo.create(db, **make_account())
+    sid = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                             subject="Hi", body_text="hi",
+                             scheduled_for=(datetime.now() - timedelta(minutes=1)).isoformat(),
+                             status="scheduled")
+    with patch("app.jobs.scheduler_job.smtp_client.send", side_effect=Exception("smtp down")):
+        scheduler_job.run_once(db, str(tmp_path))
+    assert sends_repo.get(db, sid)["status"] == "failed"
+
+def test_run_once_ignores_not_yet_due(db, tmp_path):
+    accounts_repo.create(db, **make_account())
+    sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com", subject="Hi",
+                       scheduled_for=(datetime.now() + timedelta(hours=1)).isoformat(),
+                       status="scheduled")
+    with patch("app.jobs.scheduler_job.smtp_client.send") as mock_send:
+        count = scheduler_job.run_once(db, str(tmp_path))
+        assert count == 0
+        mock_send.assert_not_called()
+
+def test_run_once_also_applies_post_cadence_behavior(db, tmp_path):
+    from app.db import threads_repo
+    accounts_repo.create(db, **make_account())
+    created = datetime.now() - timedelta(days=10)
+    tid = threads_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                               cadence_days=[5], post_cadence_behavior="complete")
+    db.execute("UPDATE threads SET created_at = ? WHERE id = ?", (created.isoformat(), tid))
+    sid = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com", subject="F/U",
+                             thread_id=tid, status="sent")
+    sends_repo.update(db, sid, sent_at=(created + timedelta(days=5)).isoformat())
+    db.commit()
+    scheduler_job.run_once(db, str(tmp_path))
+    assert threads_repo.get(db, tid)["status"] == "completed"
