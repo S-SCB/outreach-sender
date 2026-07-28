@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from app.db import accounts_repo, threads_repo, sends_repo, inbox_repo
 from tests.test_accounts_repo import make_account
@@ -66,5 +67,48 @@ def test_cadence_edit(client, db_direct):
         "cadence_days": "5,11,18",
     }, follow_redirects=False)
     assert response.status_code in (302, 303)
-    import json
+    assert json.loads(threads_repo.get(db_direct, tid)["cadence_days"]) == [5, 11, 18]
+
+def test_thread_detail_404_for_nonexistent_thread(client, db_direct):
+    accounts_repo.create(db_direct, **make_account())
+    response = client.get("/threads/999")
+    assert response.status_code == 404
+
+def test_update_status_404_for_nonexistent_thread(client, db_direct):
+    accounts_repo.create(db_direct, **make_account())
+    response = client.post("/threads/999/status", data={
+        "status": "paused", "reason": "x",
+    }, follow_redirects=False)
+    assert response.status_code == 404
+
+def test_update_cadence_404_for_nonexistent_thread(client, db_direct):
+    accounts_repo.create(db_direct, **make_account())
+    response = client.post("/threads/999/cadence", data={
+        "cadence_days": "5,11",
+    }, follow_redirects=False)
+    assert response.status_code == 404
+
+def test_update_status_rejects_invalid_status(client, db_direct):
+    accounts_repo.create(db_direct, **make_account())
+    tid = threads_repo.create(db_direct, to_email="x@y.com", from_account="a@gmail.com",
+                               cadence_days=[5])
+    response = client.post(f"/threads/{tid}/status", data={
+        "status": "bogus", "reason": "x",
+    }, follow_redirects=False)
+    assert response.status_code == 200
+    assert "Invalid status" in response.text
+    assert threads_repo.get(db_direct, tid)["status"] == "active"
+
+def test_cadence_form_prefill_is_comma_separated_and_round_trips(client, db_direct):
+    accounts_repo.create(db_direct, **make_account())
+    tid = threads_repo.create(db_direct, to_email="x@y.com", from_account="a@gmail.com",
+                               cadence_days=[5, 11, 18])
+    detail_response = client.get(f"/threads/{tid}")
+    assert 'value="5,11,18"' in detail_response.text
+
+    # Resubmitting the exact pre-filled value (as a real user would, unchanged) must not error.
+    resubmit_response = client.post(f"/threads/{tid}/cadence", data={
+        "cadence_days": "5,11,18",
+    }, follow_redirects=False)
+    assert resubmit_response.status_code in (302, 303)
     assert json.loads(threads_repo.get(db_direct, tid)["cadence_days"]) == [5, 11, 18]
