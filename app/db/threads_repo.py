@@ -28,6 +28,9 @@ def list_all(conn: sqlite3.Connection) -> list[sqlite3.Row]:
 
 def set_status(conn: sqlite3.Connection, thread_id: int, new_status: str,
                changed_by: str, reason: str, lock: bool = False) -> None:
+    valid_statuses = {"active", "paused", "replied", "bounced", "completed"}
+    if new_status not in valid_statuses:
+        raise ValueError(f"Invalid status: {new_status!r}")
     row = get(conn, thread_id)
     if changed_by == "system" and row["status_locked"]:
         return

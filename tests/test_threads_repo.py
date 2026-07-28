@@ -36,6 +36,7 @@ def test_set_status_system_blocked_when_locked(db):
     threads_repo.set_status(db, tid, "replied", changed_by="system", reason="IMAP match")
     row = threads_repo.get(db, tid)
     assert row["status"] == "bounced"  # unchanged, still locked
+    assert row["status_locked"] == 1
 
 def test_set_status_user_can_override_lock(db):
     setup_account(db)
@@ -62,3 +63,13 @@ def test_list_by_status(db):
     threads_repo.set_status(db, tid1, "completed", changed_by="system", reason="cadence done")
     active = [r["id"] for r in threads_repo.list_by_status(db, "active")]
     assert tid1 not in active
+
+def test_set_status_rejects_invalid_status(db):
+    setup_account(db)
+    tid = threads_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                               cadence_days=[5])
+    try:
+        threads_repo.set_status(db, tid, "bogus", changed_by="user", reason="x")
+        assert False, "Expected ValueError"
+    except ValueError as e:
+        assert "Invalid status" in str(e)
