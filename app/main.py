@@ -15,6 +15,7 @@ from app.web.routers import dashboard as dashboard_router
 from app.web.routers import sends as sends_router
 from app.web.routers import threads as threads_router
 from app.web.routers import inbox as inbox_router
+from app.web.routers import export as export_router
 
 def _run_scheduler_tick():
     settings = get_settings()
@@ -56,4 +57,5 @@ app.include_router(dashboard_router.router)
 app.include_router(sends_router.router)
 app.include_router(threads_router.router)
 app.include_router(inbox_router.router)
+app.include_router(export_router.router)
 app.mount("/static", StaticFiles(directory="app/web/static"), name="static")
