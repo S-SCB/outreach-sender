@@ -12,6 +12,7 @@ from app.web.routers import settings as settings_router
 from app.web.routers import compose as compose_router
 from app.web.routers import thread_create as thread_create_router
 from app.web.routers import dashboard as dashboard_router
+from app.web.routers import sends as sends_router
 
 def _run_scheduler_tick():
     settings = get_settings()
@@ -50,4 +51,5 @@ app.include_router(settings_router.router)
 app.include_router(compose_router.router)
 app.include_router(thread_create_router.router)
 app.include_router(dashboard_router.router)
+app.include_router(sends_router.router)
 app.mount("/static", StaticFiles(directory="app/web/static"), name="static")

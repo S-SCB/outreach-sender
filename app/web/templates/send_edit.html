@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Edit Scheduled Send</h1>
+<form method="post" action="/sends/{{ send.id }}/edit">
+  <input name="to_email" value="{{ send.to_email }}" required><br>
+  <input name="cc_email" value="{{ send.cc_email or '' }}"><br>
+  <input name="bcc_email" value="{{ send.bcc_email or '' }}"><br>
+  <input name="subject" value="{{ send.subject }}" required><br>
+  <textarea name="body_text" rows="8">{{ send.body_text or '' }}</textarea><br>
+  <input type="datetime-local" name="scheduled_for" value="{{ send.scheduled_for[:16] }}"><br>
+  <button type="submit">Save</button>
+</form>
+<form method="post" action="/sends/{{ send.id }}/cancel">
+  <button type="submit">Cancel this send</button>
+</form>
+{% endblock %}
