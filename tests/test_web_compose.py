@@ -43,3 +43,16 @@ def test_hard_blocked_account_rejected(client, db_direct):
     assert response.status_code == 200
     assert "cap" in response.text.lower()
     assert db_direct.execute("SELECT * FROM sends WHERE subject = 'Blocked'").fetchone() is None
+
+def test_schedule_with_empty_datetime_shows_error_not_500(client, db_direct):
+    accounts_repo.create(db_direct, **make_account())
+    response = client.post("/compose", data={
+        "to_email": "x@y.com", "cc_email": "", "bcc_email": "",
+        "from_account": "a@gmail.com", "subject": "NoDatetime", "body_text": "Hello",
+        "mode": "schedule", "scheduled_for": "",
+    })
+    assert response.status_code == 200
+    assert "valid date" in response.text.lower()
+    assert db_direct.execute(
+        "SELECT * FROM sends WHERE subject = 'NoDatetime'"
+    ).fetchone() is None

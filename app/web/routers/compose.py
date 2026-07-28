@@ -38,7 +38,14 @@ def submit_compose(
         final_scheduled_for = datetime.now().isoformat()
         jitter_minutes = 0
     else:
-        base_time = datetime.fromisoformat(scheduled_for)
+        try:
+            base_time = datetime.fromisoformat(scheduled_for)
+        except ValueError:
+            return templates.TemplateResponse("compose.html", {
+                "request": request, "accounts": accounts_repo.list_active(db),
+                "threads": threads_repo.list_by_status(db, "active"),
+                "error": "Please choose a valid date/time to schedule for.",
+            })
         jittered, jitter_minutes = jitter.apply_jitter(base_time)
         final_scheduled_for = jittered.isoformat()
 
