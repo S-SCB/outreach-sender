@@ -42,6 +42,54 @@ def test_process_incoming_reply_locks_thread_and_cancels_followups(db, tmp_path)
     assert thread["status_locked"] == 1
     assert sends_repo.get(db, followup_id)["status"] == "skipped"
 
+def test_process_incoming_does_not_override_locked_thread(db, tmp_path):
+    setup_account(db)
+    tid = threads_repo.create(db, to_email="x@y.com", from_account="a@gmail.com", cadence_days=[5])
+    sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com", subject="Hi",
+                       thread_id=tid, status="sent", message_id="<abc@mail>")
+    matching.process_incoming(
+        db, account_email="a@gmail.com", from_addr="x@y.com", subject="Re: Hi",
+        snippet="thanks", body_html="<p>thanks</p>", received_at=datetime.now().isoformat(),
+        in_reply_to="<abc@mail>", references=None, attachments_base_dir=str(tmp_path),
+    )
+    thread = threads_repo.get(db, tid)
+    assert thread["status"] == "replied"
+    assert thread["status_locked"] == 1
+
+    # Second incoming message matches the same thread and looks like a bounce this
+    # time -- it must NOT flip the already-locked thread to "bounced" or unlock it.
+    result2 = matching.process_incoming(
+        db, account_email="a@gmail.com", from_addr="mailer-daemon@gmail.com", subject="Failure",
+        snippet="bounced", body_html=None, received_at=datetime.now().isoformat(),
+        in_reply_to="<abc@mail>", references=None, attachments_base_dir=str(tmp_path),
+    )
+    assert result2["thread_id"] == tid
+    thread_after = threads_repo.get(db, tid)
+    assert thread_after["status"] == "replied"
+    assert thread_after["status_locked"] == 1
+
+def test_process_incoming_cancel_does_not_touch_sent_or_failed_sends(db, tmp_path):
+    setup_account(db)
+    tid = threads_repo.create(db, to_email="x@y.com", from_account="a@gmail.com", cadence_days=[5])
+    sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com", subject="Hi",
+                       thread_id=tid, status="sent", message_id="<abc@mail>")
+    sent_id = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                                 subject="Sent already", thread_id=tid, status="sent")
+    sends_repo.update(db, sent_id, sent_at=datetime.now().isoformat())
+    failed_id = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                                   subject="Failed one", thread_id=tid, status="failed")
+    scheduled_id = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                                      subject="F/U", thread_id=tid, status="scheduled",
+                                      scheduled_for=datetime.now().isoformat())
+    matching.process_incoming(
+        db, account_email="a@gmail.com", from_addr="x@y.com", subject="Re: Hi",
+        snippet="thanks", body_html="<p>thanks</p>", received_at=datetime.now().isoformat(),
+        in_reply_to="<abc@mail>", references=None, attachments_base_dir=str(tmp_path),
+    )
+    assert sends_repo.get(db, scheduled_id)["status"] == "skipped"
+    assert sends_repo.get(db, sent_id)["status"] == "sent"
+    assert sends_repo.get(db, failed_id)["status"] == "failed"
+
 def test_process_incoming_unmatched_is_recorded_as_other(db, tmp_path):
     setup_account(db)
     result = matching.process_incoming(
