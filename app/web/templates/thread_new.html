@@ -2,7 +2,8 @@
 {% block content %}
 <h1>New Thread</h1>
 {% if error %}<p class="warning">{{ error }}</p>{% endif %}
-<form method="post" action="/threads/new">
+<link rel="stylesheet" href="/static/vendor/quill/quill.snow.css">
+<form method="post" action="/threads/new" enctype="multipart/form-data" id="thread-new-form">
   <input name="company" placeholder="Company"><br>
   <input name="contact_label" placeholder="Contact name"><br>
   <input name="to_email" placeholder="To" required><br>
@@ -20,7 +21,10 @@
 
   <h3>Base email</h3>
   <input name="base_subject" placeholder="Subject" required><br>
-  <textarea name="base_body" placeholder="Body" rows="6" required></textarea><br>
+  <div id="editor-base" style="height:200px;"></div>
+  <textarea name="base_body_html" id="base_body_html" hidden></textarea>
+  <textarea name="base_body" id="base_body" hidden></textarea>
+  <input type="file" name="attachments" multiple><br>
   <label><input type="radio" name="base_mode" value="send_now" checked> Send now</label>
   <label><input type="radio" name="base_mode" value="schedule"> Schedule for</label>
   <input type="datetime-local" name="base_scheduled_for"><br>
@@ -44,4 +48,12 @@
 
   <button type="submit">Create thread</button>
 </form>
+<script src="/static/vendor/quill/quill.min.js"></script>
+<script>
+  const quillBase = new Quill('#editor-base', { theme: 'snow' });
+  document.getElementById('thread-new-form').addEventListener('submit', () => {
+    document.getElementById('base_body_html').value = quillBase.root.innerHTML;
+    document.getElementById('base_body').value = quillBase.getText();
+  });
+</script>
 {% endblock %}

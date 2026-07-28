@@ -3,8 +3,11 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.web.deps import get_db
-from app.db import accounts_repo, threads_repo, sends_repo
+from app.db import accounts_repo, threads_repo, sends_repo, attachments_repo
 from app.services import caps, jitter
+from app.services.sanitize import clean_html
+from app.config import get_settings
+from app.storage import files as file_storage
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/web/templates")
@@ -41,13 +44,26 @@ async def create_thread(request: Request, db=Depends(get_db)):
     else:
         base_time, base_jitter = jitter.apply_jitter(datetime.fromisoformat(form["base_scheduled_for"]))
 
-    sends_repo.create(
+    base_body_html = form.get("base_body_html")
+    base_send_id = sends_repo.create(
         db, thread_id=thread_id, to_email=form["to_email"],
         cc_email=form.get("cc_email") or None, bcc_email=form.get("bcc_email") or None,
         from_account=form["from_account"], subject=form["base_subject"],
-        body_text=form["base_body"], scheduled_for=base_time.isoformat(),
+        body_text=form["base_body"], body_html=clean_html(base_body_html) if base_body_html else None,
+        scheduled_for=base_time.isoformat(),
         jitter_applied_minutes=base_jitter, status="scheduled",
     )
+
+    settings = get_settings()
+    for upload in form.getlist("attachments"):
+        if not getattr(upload, "filename", None):
+            continue
+        content = upload.file.read()
+        rel_path = file_storage.save(settings.attachments_dir, "send", base_send_id, upload.filename, content)
+        attachments_repo.create(
+            db, owner_type="send", owner_id=base_send_id, filename=upload.filename,
+            content_type=upload.content_type, size_bytes=len(content), stored_path=rel_path,
+        )
 
     if form.get("follow_up_mode") == "write_now":
         for day in cadence_days:
