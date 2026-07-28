@@ -32,3 +32,12 @@ def test_export_download_rejects_dotdot_single_segment(client):
     # explicit ".." check in download_export is the thing doing the rejecting.
     response = client.get("/export/%2e%2e")
     assert response.status_code == 400
+
+def test_export_download_rejects_backslash_single_segment(client):
+    # "%5C" decodes to a literal backslash, which is not a path separator as
+    # far as Starlette's router regex ([^/]+) is concerned, so "foo%5Cbar"
+    # stays a single path segment and does reach download_export with
+    # filename == "foo\\bar". This proves the explicit "\\" check in the
+    # handler's guard is what rejects it, not the router.
+    response = client.get("/export/foo%5Cbar")
+    assert response.status_code == 400
