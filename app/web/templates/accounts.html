@@ -1,59 +1,75 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Accounts</h1>
-<table>
-  <tr><th>Email</th><th>Domain</th><th>Active</th><th>Cap override</th><th>Hard block</th><th>Warmup started</th><th></th></tr>
-  {% for a in accounts %}
-  <tr>
-    <td>{{ a.email }}</td><td>{{ a.domain }}</td><td>{{ "Yes" if a.active else "No" }}</td>
-    <td>{{ a.daily_cap_override or "" }}</td><td>{{ "On" if a.hard_block_enabled else "Off" }}</td>
-    <td>{{ a.warmup_started_on or "" }}</td>
-    <td>
-      <form method="post" action="/accounts/{{ a.email }}/toggle-active">
-        <button type="submit">{{ "Deactivate" if a.active else "Activate" }}</button>
-      </form>
-    </td>
-  </tr>
-  <tr>
-    <td colspan="7">
-      <form method="post" action="/accounts/{{ a.email }}/update">
-        <input name="display_name" value="{{ a.display_name or '' }}" placeholder="Display name">
-        <label>Cap override
-          <input type="number" name="daily_cap_override" min="0"
+<div class="page-header"><h1>Accounts</h1></div>
+
+{% for a in accounts %}
+<div class="card">
+  <div class="card-header">
+    <div class="header-meta">
+      <strong>{{ a.email }}</strong>
+      <span class="badge">{{ a.domain }}</span>
+      <span class="status-badge" data-status="{{ 'active' if a.active else 'bounced' }}">{{ "Active" if a.active else "Inactive" }}</span>
+    </div>
+    <form method="post" action="/accounts/{{ a.email }}/toggle-active">
+      <button type="submit" class="secondary">{{ "Deactivate" if a.active else "Activate" }}</button>
+    </form>
+  </div>
+  <div class="card-body padded">
+    <form method="post" action="/accounts/{{ a.email }}/update">
+      <div class="form-grid">
+        <div class="field">
+          <label for="display_name_{{ loop.index }}">Display name</label>
+          <input id="display_name_{{ loop.index }}" name="display_name" value="{{ a.display_name or '' }}" placeholder="Display name">
+        </div>
+        <div class="field">
+          <label for="cap_override_{{ loop.index }}">Cap override</label>
+          <input id="cap_override_{{ loop.index }}" type="number" name="daily_cap_override" min="0"
                  value="{{ a.daily_cap_override if a.daily_cap_override is not none else '' }}"
                  placeholder="(use default)">
-        </label>
-        <label>
-          <input type="checkbox" name="hard_block_enabled" value="true" {% if a.hard_block_enabled %}checked{% endif %}>
-          Hard block
-        </label>
-        <label>Warmup started on
-          <input type="date" name="warmup_started_on" value="{{ a.warmup_started_on or '' }}">
-        </label>
-        <button type="submit">Save</button>
-      </form>
-    </td>
-  </tr>
-  {% endfor %}
-</table>
+        </div>
+        <div class="field">
+          <label for="warmup_{{ loop.index }}">Warmup started on</label>
+          <input id="warmup_{{ loop.index }}" type="date" name="warmup_started_on" value="{{ a.warmup_started_on or '' }}">
+        </div>
+        <div class="field field-check">
+          <input type="checkbox" id="hard_block_{{ loop.index }}" name="hard_block_enabled" value="true" {% if a.hard_block_enabled %}checked{% endif %}>
+          <label for="hard_block_{{ loop.index }}">Hard block enabled</label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="empty-state">No accounts connected yet.</div></div>
+{% endfor %}
 
-<h2>Add account</h2>
-<form method="post" action="/accounts">
-  <input name="email" placeholder="email" required>
-  <input name="app_password" placeholder="App Password" required>
-  <input name="display_name" placeholder="Display name">
-  <input name="domain" placeholder="domain (e.g. gmail.com)" required>
-  <input name="smtp_host" value="smtp.gmail.com" required>
-  <input name="smtp_port" value="587" required>
-  <input name="imap_host" value="imap.gmail.com" required>
-  <input name="imap_port" value="993" required>
-  <label>Cap override
-    <input type="number" name="daily_cap_override" min="0" placeholder="(use default)">
-  </label>
-  <label><input type="checkbox" name="hard_block_enabled" value="true"> Hard block</label>
-  <label>Warmup started on
-    <input type="date" name="warmup_started_on">
-  </label>
-  <button type="submit">Add account</button>
-</form>
+<div class="card">
+  <div class="card-header"><h2>Add account</h2></div>
+  <div class="card-body padded">
+    <form method="post" action="/accounts">
+      <div class="form-grid">
+        <div class="field"><label>Email</label><input name="email" placeholder="email" required></div>
+        <div class="field"><label>App password</label><input type="password" name="app_password" placeholder="App Password" required></div>
+        <div class="field"><label>Display name</label><input name="display_name" placeholder="Display name"></div>
+        <div class="field"><label>Domain</label><input name="domain" placeholder="domain (e.g. gmail.com)" required></div>
+        <div class="field"><label>SMTP host</label><input name="smtp_host" value="smtp.gmail.com" required></div>
+        <div class="field"><label>SMTP port</label><input name="smtp_port" value="587" required></div>
+        <div class="field"><label>IMAP host</label><input name="imap_host" value="imap.gmail.com" required></div>
+        <div class="field"><label>IMAP port</label><input name="imap_port" value="993" required></div>
+        <div class="field"><label>Cap override</label><input type="number" name="daily_cap_override" min="0" placeholder="(use default)"></div>
+        <div class="field"><label for="new_warmup">Warmup started on</label><input id="new_warmup" type="date" name="warmup_started_on"></div>
+        <div class="field field-check">
+          <input type="checkbox" id="new_hard_block" name="hard_block_enabled" value="true">
+          <label for="new_hard_block">Hard block enabled</label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit">Add account</button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}

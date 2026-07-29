@@ -1,19 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Unified Inbox</h1>
-<table>
-  <tr><th>Received</th><th>Account</th><th>Kind</th><th>From</th><th>Subject</th><th>Snippet</th><th>Attachments</th><th>Thread</th></tr>
-  {% for m in messages %}
-  <tr>
-    <td>{{ m.received_at }}</td><td>{{ m.account_email }}</td><td>{{ m.kind }}</td>
-    <td>{{ m.from_addr }}</td><td>{{ m.subject }}</td><td>{{ m.snippet }}</td>
-    <td>
-      {% for a in attachments_by_message.get(m.id, []) %}
-        <a href="/attachments/{{ a.id }}/download">{{ a.filename }}</a>
+<div class="page-header"><h1>Unified Inbox</h1></div>
+<div class="card">
+  <div class="card-body">
+    {% if messages %}
+    <table>
+      <tr><th>Received</th><th>Account</th><th>Kind</th><th>From</th><th>Subject</th><th>Snippet</th><th>Attachments</th><th>Thread</th></tr>
+      {% for m in messages %}
+      <tr>
+        <td class="num">{{ m.received_at }}</td><td>{{ m.account_email }}</td><td>{{ m.kind }}</td>
+        <td>{{ m.from_addr }}</td><td>{{ m.subject }}</td><td>{{ m.snippet }}</td>
+        <td>
+          {% for a in attachments_by_message.get(m.id, []) %}
+            <a href="/attachments/{{ a.id }}/download">{{ a.filename }}</a>{% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </td>
+        <td>{% if m.thread_id %}<a href="/threads/{{ m.thread_id }}">View</a>{% endif %}</td>
+      </tr>
       {% endfor %}
-    </td>
-    <td>{% if m.thread_id %}<a href="/threads/{{ m.thread_id }}">View</a>{% endif %}</td>
-  </tr>
-  {% endfor %}
-</table>
+    </table>
+    {% else %}
+    <div class="empty-state">No messages yet.</div>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

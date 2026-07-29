@@ -1,43 +1,95 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ thread.company or thread.to_email }}</h1>
-<p>Status: {{ thread.status }} {% if thread.status_locked %}(locked){% endif %}</p>
+<div class="page-header">
+  <h1>{{ thread.company or thread.to_email }}</h1>
+  <span class="status-badge" data-status="{{ thread.status }}">{{ thread.status }}{% if thread.status_locked %} (locked){% endif %}</span>
+</div>
 
-<h2>Conversation</h2>
-<ul>
-  {% for e in timeline %}
-    {% if e.type == "send" %}
-      <li>[{{ e.at }}] SENT ({{ e.row.status }}): {{ e.row.subject }}</li>
+<div class="card">
+  <div class="card-header"><h2>Conversation</h2><span class="count">{{ timeline|length }}</span></div>
+  <div class="card-body">
+    {% if timeline %}
+    <div class="timeline">
+      {% for e in timeline %}
+        {% if e.type == "send" %}
+        <div class="timeline-item sent">
+          <div class="rail"><span class="dot"></span></div>
+          <div>
+            <div class="timeline-meta"><span class="badge">{{ e.row.status }}</span><span class="when">{{ e.at }}</span></div>
+            <div class="timeline-subject">{{ e.row.subject }}</div>
+          </div>
+        </div>
+        {% else %}
+        <div class="timeline-item received">
+          <div class="rail"><span class="dot"></span></div>
+          <div>
+            <div class="timeline-meta">{{ e.row.kind|upper }} from {{ e.row.from_addr }}<span class="when">{{ e.at }}</span></div>
+            <div class="timeline-subject">{{ e.row.subject }}</div>
+            <div class="timeline-snippet">{{ e.row.snippet }}</div>
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
     {% else %}
-      <li>[{{ e.at }}] {{ e.row.kind|upper }} from {{ e.row.from_addr }}: {{ e.row.subject }} - {{ e.row.snippet }}</li>
+    <div class="empty-state">No messages yet.</div>
     {% endif %}
-  {% endfor %}
-</ul>
+  </div>
+</div>
 
-<h2>Manual status override</h2>
-{% if error %}<p class="error">{{ error }}</p>{% endif %}
-<form method="post" action="/threads/{{ thread.id }}/status">
-  <select name="status">
-    <option value="active">Active</option>
-    <option value="paused">Paused</option>
-    <option value="replied">Replied</option>
-    <option value="bounced">Bounced</option>
-    <option value="completed">Completed</option>
-  </select>
-  <input name="reason" placeholder="Reason">
-  <button type="submit">Set status</button>
-</form>
+<div class="card">
+  <div class="card-header"><h2>Manual status override</h2></div>
+  <div class="card-body padded">
+    {% if error %}<p class="warning">{{ error }}</p>{% endif %}
+    <form method="post" action="/threads/{{ thread.id }}/status">
+      <div class="form-grid">
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status" name="status">
+            <option value="active" {% if thread.status == "active" %}selected{% endif %}>Active</option>
+            <option value="paused" {% if thread.status == "paused" %}selected{% endif %}>Paused</option>
+            <option value="replied" {% if thread.status == "replied" %}selected{% endif %}>Replied</option>
+            <option value="bounced" {% if thread.status == "bounced" %}selected{% endif %}>Bounced</option>
+            <option value="completed" {% if thread.status == "completed" %}selected{% endif %}>Completed</option>
+          </select>
+        </div>
+        <div class="field"><label for="reason">Reason</label><input id="reason" name="reason" placeholder="Reason"></div>
+      </div>
+      <div class="form-actions"><button type="submit">Set status</button></div>
+    </form>
+  </div>
+</div>
 
-<h2>Edit cadence</h2>
-<form method="post" action="/threads/{{ thread.id }}/cadence">
-  <input name="cadence_days" value="{{ cadence_days_csv }}">
-  <button type="submit">Save cadence</button>
-</form>
+<div class="card">
+  <div class="card-header"><h2>Cadence</h2></div>
+  <div class="card-body padded">
+    <form method="post" action="/threads/{{ thread.id }}/cadence">
+      <div class="form-grid">
+        <div class="field field-wide"><label for="cadence_days">Cadence days</label><input id="cadence_days" name="cadence_days" value="{{ cadence_days_csv }}"></div>
+      </div>
+      <div class="form-actions"><button type="submit">Save cadence</button></div>
+    </form>
+  </div>
+</div>
 
-<h2>Status history</h2>
-<ul>
-  {% for h in history %}
-  <li>[{{ h.changed_at }}] {{ h.old_status }} -> {{ h.new_status }} ({{ h.changed_by }}: {{ h.reason }})</li>
-  {% endfor %}
-</ul>
+<div class="card">
+  <div class="card-header"><h2>Status history</h2><span class="count">{{ history|length }}</span></div>
+  <div class="card-body">
+    {% if history %}
+    <table>
+      <tr><th>When</th><th>Change</th><th>By</th><th>Reason</th></tr>
+      {% for h in history %}
+      <tr>
+        <td class="num">{{ h.changed_at }}</td>
+        <td>{{ h.old_status }} &rarr; {{ h.new_status }}</td>
+        <td>{{ h.changed_by }}</td>
+        <td>{{ h.reason }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">No status changes yet.</div>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

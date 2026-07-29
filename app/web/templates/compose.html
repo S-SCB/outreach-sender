@@ -1,31 +1,59 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Compose</h1>
-{% if error %}<p class="warning">{{ error }}</p>{% endif %}
+{% block extra_head %}
 <link rel="stylesheet" href="/static/vendor/quill/quill.snow.css">
-<form method="post" action="/compose" enctype="multipart/form-data" id="compose-form">
-  <input name="to_email" placeholder="To" required><br>
-  <input name="cc_email" placeholder="CC"><br>
-  <input name="bcc_email" placeholder="BCC"><br>
-  <select name="from_account" required>
-    {% for a in accounts %}<option value="{{ a.email }}">{{ a.email }}</option>{% endfor %}
-  </select><br>
-  <select name="thread_id">
-    <option value="">-- new thread / one-off --</option>
-    {% for t in threads %}<option value="{{ t.id }}">{{ t.company or t.to_email }}</option>{% endfor %}
-  </select><br>
-  <input name="subject" placeholder="Subject" required><br>
+{% endblock %}
+{% block content %}
+<div class="page-header"><h1>Compose</h1></div>
+{% if error %}<p class="warning">{{ error }}</p>{% endif %}
+<div class="card">
+  <div class="card-body padded">
+    <form method="post" action="/compose" enctype="multipart/form-data" id="compose-form">
+      <div class="form-grid">
+        <div class="field"><label for="to_email">To</label><input id="to_email" name="to_email" placeholder="To" required></div>
+        <div class="field"><label for="cc_email">CC</label><input id="cc_email" name="cc_email" placeholder="CC"></div>
+        <div class="field"><label for="bcc_email">BCC</label><input id="bcc_email" name="bcc_email" placeholder="BCC"></div>
+        <div class="field">
+          <label for="from_account">From account</label>
+          <select id="from_account" name="from_account" required>
+            {% for a in accounts %}<option value="{{ a.email }}">{{ a.email }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="thread_id">Thread</label>
+          <select id="thread_id" name="thread_id">
+            <option value="">-- new thread / one-off --</option>
+            {% for t in threads %}<option value="{{ t.id }}">{{ t.company or t.to_email }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field field-wide"><label for="subject">Subject</label><input id="subject" name="subject" placeholder="Subject" required></div>
+      </div>
 
-  <div id="editor" style="height:200px;"></div>
-  <textarea name="body_html" id="body_html" hidden></textarea>
-  <textarea name="body_text" id="body_text" hidden></textarea>
+      <div class="field editor-field">
+        <label>Body</label>
+        <div id="editor"></div>
+        <textarea name="body_html" id="body_html" hidden></textarea>
+        <textarea name="body_text" id="body_text" hidden></textarea>
+      </div>
 
-  <input type="file" name="attachments" multiple><br>
-  <label><input type="radio" name="mode" value="send_now" checked> Send now</label>
-  <label><input type="radio" name="mode" value="schedule"> Schedule for</label>
-  <input type="datetime-local" name="scheduled_for"><br>
-  <button type="submit">Submit</button>
-</form>
+      <div class="field">
+        <label for="attachments">Attachments</label>
+        <input type="file" id="attachments" name="attachments" multiple>
+      </div>
+
+      <div class="segmented">
+        <label><input type="radio" name="mode" value="send_now" checked> Send now</label>
+        <label><input type="radio" name="mode" value="schedule"> Schedule for</label>
+      </div>
+      <div class="field field-wide">
+        <input type="datetime-local" name="scheduled_for">
+      </div>
+
+      <div class="form-actions">
+        <button type="submit">Submit</button>
+      </div>
+    </form>
+  </div>
+</div>
 <script src="/static/vendor/quill/quill.min.js"></script>
 <script src="/static/compose.js"></script>
 {% endblock %}

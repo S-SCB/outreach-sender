@@ -2,59 +2,159 @@
 {% block content %}
 <h1>Dashboard</h1>
 
-<form method="post" action="/export">
-  <button type="submit">Export status</button>
-</form>
-{% if exports %}
-<ul>
-  {% for filename in exports %}
-  <li><a href="/export/{{ filename }}">{{ filename }}</a></li>
-  {% endfor %}
-</ul>
-{% endif %}
+<div class="kpi-row">
+  <div class="kpi-tile" style="--kpi-accent: var(--critical);">
+    <div class="kpi-label">Due today</div>
+    <div class="kpi-value">{{ due_today|length }}</div>
+  </div>
+  <div class="kpi-tile" style="--kpi-accent: var(--warning);">
+    <div class="kpi-label">Due this week</div>
+    <div class="kpi-value">{{ due_this_week|length }}</div>
+  </div>
+  <div class="kpi-tile" style="--kpi-accent: var(--cat-6);">
+    <div class="kpi-label">Needs manual follow-up</div>
+    <div class="kpi-value">{{ needs_manual_followup|length }}</div>
+  </div>
+  <div class="kpi-tile" style="--kpi-accent: var(--good);">
+    <div class="kpi-label">Upcoming scheduled</div>
+    <div class="kpi-value">{{ scheduled|length }}</div>
+  </div>
+</div>
 
-<h2>Due Today</h2>
-<table>
-  <tr><th>Thread</th><th>Contact</th><th>From</th><th>Day</th></tr>
-  {% for d in due_today %}
-  <tr><td><a href="/threads/{{ d.thread_id }}">{{ d.company or d.to_email }}</a></td>
-      <td>{{ d.to_email }}</td><td>{{ d.from_account }}</td><td>{{ d.cadence_day }}</td></tr>
-  {% endfor %}
-</table>
+<div class="card">
+  <div class="card-header">
+    <h2>Due Today</h2>
+    <span class="count">{{ due_today|length }}</span>
+  </div>
+  <div class="card-body">
+    {% if due_today %}
+    <table>
+      <tr><th>Thread</th><th>Contact</th><th>From</th><th>Day</th></tr>
+      {% for d in due_today %}
+      <tr><td><a href="/threads/{{ d.thread_id }}">{{ d.company or d.to_email }}</a></td>
+          <td>{{ d.to_email }}</td><td>{{ d.from_account }}</td>
+          <td><span class="badge">Day {{ d.cadence_day }}</span></td></tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">Nothing due today &mdash; you're all caught up.</div>
+    {% endif %}
+  </div>
+</div>
 
-<h2>Due This Week</h2>
-<table>
-  <tr><th>Thread</th><th>Contact</th><th>From</th><th>Day</th><th>Due</th></tr>
-  {% for d in due_this_week %}
-  <tr><td><a href="/threads/{{ d.thread_id }}">{{ d.company or d.to_email }}</a></td>
-      <td>{{ d.to_email }}</td><td>{{ d.from_account }}</td><td>{{ d.cadence_day }}</td>
-      <td>{{ d.due_date.date() }}</td></tr>
-  {% endfor %}
-</table>
+<div class="card">
+  <div class="card-header">
+    <h2>Due This Week</h2>
+    <span class="count">{{ due_this_week|length }}</span>
+  </div>
+  <div class="card-body">
+    {% if due_this_week %}
+    <table>
+      <tr><th>Thread</th><th>Contact</th><th>From</th><th>Day</th><th>Due</th></tr>
+      {% for d in due_this_week %}
+      <tr><td><a href="/threads/{{ d.thread_id }}">{{ d.company or d.to_email }}</a></td>
+          <td>{{ d.to_email }}</td><td>{{ d.from_account }}</td>
+          <td><span class="badge">Day {{ d.cadence_day }}</span></td>
+          <td class="num">{{ d.due_date.date() }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">Nothing due this week.</div>
+    {% endif %}
+  </div>
+</div>
 
-<h2>Needs Manual Follow-up</h2>
-<table>
-  <tr><th>Thread</th><th>Contact</th><th>From</th></tr>
-  {% for d in needs_manual_followup %}
-  <tr><td><a href="/threads/{{ d.thread_id }}">{{ d.company or d.to_email }}</a></td>
-      <td>{{ d.to_email }}</td><td>{{ d.from_account }}</td></tr>
-  {% endfor %}
-</table>
+<div class="card">
+  <div class="card-header">
+    <h2>Needs Manual Follow-up</h2>
+    <span class="count">{{ needs_manual_followup|length }}</span>
+  </div>
+  <div class="card-body">
+    {% if needs_manual_followup %}
+    <table>
+      <tr><th>Thread</th><th>Contact</th><th>From</th></tr>
+      {% for d in needs_manual_followup %}
+      <tr><td><a href="/threads/{{ d.thread_id }}">{{ d.company or d.to_email }}</a></td>
+          <td>{{ d.to_email }}</td><td>{{ d.from_account }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">Nothing waiting on a manual follow-up.</div>
+    {% endif %}
+  </div>
+</div>
 
-<h2>Domain Stats</h2>
-<table>
-  <tr><th>Domain</th><th>Today</th><th>Week</th><th>All-time</th></tr>
-  {% for row in stats.by_domain %}
-  <tr><td>{{ row.domain }}</td><td>{{ row.today }}</td><td>{{ row.week }}</td><td>{{ row.all_time }}</td></tr>
-  {% endfor %}
-</table>
+<div class="card">
+  <div class="card-header"><h2>Domain Stats</h2></div>
+  <div class="card-body">
+    {% if stats.by_domain %}
+    <table>
+      <tr><th>Domain</th><th>Today</th><th>Week</th><th>All-time</th></tr>
+      {% for row in stats.by_domain %}
+      <tr>
+        <td><span class="dot cat-{{ loop.index0 % 8 }}"></span>{{ row.domain }}</td>
+        <td class="num">{{ row.today }}</td><td class="num">{{ row.week }}</td><td class="num">{{ row.all_time }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">No accounts connected yet.</div>
+    {% endif %}
+  </div>
+</div>
 
-<h2>Upcoming Scheduled Sends</h2>
-<table>
-  <tr><th>When</th><th>From</th><th>To</th><th>Subject</th><th></th></tr>
-  {% for s in scheduled %}
-  <tr><td>{{ s.scheduled_for }}</td><td>{{ s.from_account }}</td><td>{{ s.to_email }}</td>
-      <td>{{ s.subject }}</td><td><a href="/sends/{{ s.id }}/edit">Edit</a></td></tr>
-  {% endfor %}
-</table>
+<div class="card">
+  <div class="card-header"><h2>Account Stats</h2></div>
+  <div class="card-body">
+    {% if stats.by_account %}
+    <table>
+      <tr><th>Account</th><th>Domain</th><th>Today</th><th>Week</th><th>All-time</th></tr>
+      {% for row in stats.by_account %}
+      <tr>
+        <td>{{ row.email }}</td><td>{{ row.domain }}</td>
+        <td class="num">{{ row.today }}</td><td class="num">{{ row.week }}</td><td class="num">{{ row.all_time }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">No accounts connected yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Upcoming Scheduled Sends</h2>
+    <span class="count">{{ scheduled|length }}</span>
+  </div>
+  <div class="card-body">
+    {% if scheduled %}
+    <table>
+      <tr><th>When</th><th>From</th><th>To</th><th>Subject</th><th></th></tr>
+      {% for s in scheduled %}
+      <tr><td class="num">{{ s.scheduled_for }}</td><td>{{ s.from_account }}</td><td>{{ s.to_email }}</td>
+          <td>{{ s.subject }}</td><td><a href="/sends/{{ s.id }}/edit">Edit</a></td></tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">Nothing scheduled right now.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>Export</h2></div>
+  <div class="card-body padded">
+    <form method="post" action="/export">
+      <button type="submit" class="secondary">Export status</button>
+    </form>
+    {% if exports %}
+    <ul>
+      {% for filename in exports %}
+      <li><a href="/export/{{ filename }}">{{ filename }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

@@ -1,12 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Threads</h1>
-<a href="/threads/new">+ New thread</a>
-<table>
-  <tr><th>Company</th><th>Contact</th><th>Status</th></tr>
-  {% for t in threads %}
-  <tr><td><a href="/threads/{{ t.id }}">{{ t.company or t.to_email }}</a></td>
-      <td>{{ t.contact_label or t.to_email }}</td><td>{{ t.status }}</td></tr>
-  {% endfor %}
-</table>
+<div class="page-header">
+  <h1>Threads</h1>
+  <a href="/threads/new" class="btn-link">+ New thread</a>
+</div>
+<div class="card">
+  <div class="card-body">
+    {% if threads %}
+    <table>
+      <tr><th>Company</th><th>Contact</th><th>Status</th></tr>
+      {% for t in threads %}
+      <tr>
+        <td><a href="/threads/{{ t.id }}">{{ t.company or t.to_email }}</a></td>
+        <td>{{ t.contact_label or t.to_email }}</td>
+        <td><span class="status-badge" data-status="{{ t.status }}">{{ t.status }}</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty-state">No threads yet &mdash; <a href="/threads/new">start one</a>.</div>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

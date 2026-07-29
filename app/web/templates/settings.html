@@ -1,10 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Settings</h1>
-<form method="post" action="/settings">
-  <label>Default daily cap <input name="default_daily_cap" value="{{ default_daily_cap }}"></label><br>
-  <label>Scheduler check interval (min) <input name="scheduler_interval_minutes" value="{{ scheduler_interval_minutes }}"></label><br>
-  <label>IMAP poll interval (min) <input name="imap_poll_interval_minutes" value="{{ imap_poll_interval_minutes }}"></label><br>
-  <button type="submit">Save</button>
-</form>
+<div class="page-header"><h1>Settings</h1></div>
+<div class="card">
+  <div class="card-body padded">
+    <form method="post" action="/settings">
+      <div class="form-grid">
+        <div class="field"><label for="default_daily_cap">Default daily cap</label><input id="default_daily_cap" name="default_daily_cap" value="{{ default_daily_cap }}"></div>
+        <div class="field"><label for="scheduler_interval_minutes">Scheduler check interval (min)</label><input id="scheduler_interval_minutes" name="scheduler_interval_minutes" value="{{ scheduler_interval_minutes }}"></div>
+        <div class="field"><label for="imap_poll_interval_minutes">IMAP poll interval (min)</label><input id="imap_poll_interval_minutes" name="imap_poll_interval_minutes" value="{{ imap_poll_interval_minutes }}"></div>
+      </div>
+      <div class="form-actions"><button type="submit">Save</button></div>
+    </form>
+  </div>
+</div>
 {% endblock %}

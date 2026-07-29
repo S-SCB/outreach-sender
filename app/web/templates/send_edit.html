@@ -1,16 +1,28 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Edit Scheduled Send</h1>
-<form method="post" action="/sends/{{ send.id }}/edit">
-  <input name="to_email" value="{{ send.to_email }}" required><br>
-  <input name="cc_email" value="{{ send.cc_email or '' }}"><br>
-  <input name="bcc_email" value="{{ send.bcc_email or '' }}"><br>
-  <input name="subject" value="{{ send.subject }}" required><br>
-  <textarea name="body_text" rows="8">{{ send.body_text or '' }}</textarea><br>
-  <input type="datetime-local" name="scheduled_for" value="{{ send.scheduled_for[:16] }}"><br>
-  <button type="submit">Save</button>
-</form>
-<form method="post" action="/sends/{{ send.id }}/cancel">
-  <button type="submit">Cancel this send</button>
-</form>
+<div class="page-header"><h1>Edit Scheduled Send</h1></div>
+<div class="card">
+  <div class="card-body padded">
+    <form method="post" action="/sends/{{ send.id }}/edit">
+      <div class="form-grid">
+        <div class="field"><label for="to_email">To</label><input id="to_email" name="to_email" value="{{ send.to_email }}" required></div>
+        <div class="field"><label for="cc_email">CC</label><input id="cc_email" name="cc_email" value="{{ send.cc_email or '' }}"></div>
+        <div class="field"><label for="bcc_email">BCC</label><input id="bcc_email" name="bcc_email" value="{{ send.bcc_email or '' }}"></div>
+        <div class="field field-wide"><label for="subject">Subject</label><input id="subject" name="subject" value="{{ send.subject }}" required></div>
+        <div class="field field-wide"><label for="body_text">Body</label><textarea id="body_text" name="body_text" rows="8">{{ send.body_text or '' }}</textarea></div>
+        <div class="field"><label for="scheduled_for">Scheduled for</label><input id="scheduled_for" type="datetime-local" name="scheduled_for" value="{{ send.scheduled_for[:16] }}"></div>
+      </div>
+      <div class="form-actions"><button type="submit">Save</button></div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="card-body padded">
+    <form method="post" action="/sends/{{ send.id }}/cancel">
+      <div class="form-actions">
+        <button type="submit" class="danger">Cancel this send</button>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
