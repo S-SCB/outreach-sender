@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Vendors Quill.js for Outreach Sender's rich-text compose editor — no other frontend build tooling.",
+  "scripts": {
+    "postinstall": "node scripts/copy-quill-assets.js"
+  },
+  "dependencies": {
+    "quill": "^2.0.3"
+  }
+}

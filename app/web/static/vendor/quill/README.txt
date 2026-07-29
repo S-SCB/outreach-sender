@@ -1,4 +1,12 @@
-Download quill.snow.css and quill.min.js from the Quill.js release (version
-1.3.7 or later) into this directory before running the app in Task 15.
-Referenced from compose.html as /static/vendor/quill/quill.min.js and
-/static/vendor/quill/quill.snow.css. No build step, no CDN — plain static files.
+quill.min.js and quill.snow.css in this directory are build artifacts —
+do not edit or commit them directly (see .gitignore).
+
+They're vendored from the "quill" npm package (see package.json) by
+scripts/copy-quill-assets.js, which runs automatically as npm's
+"postinstall" step. Run `npm install` from the project root to (re)generate
+them; re-run it after bumping the quill version in package.json.
+
+Referenced from compose.html/thread_new.html as
+/static/vendor/quill/quill.min.js and /static/vendor/quill/quill.snow.css.
+Still no bundler/build step for the app itself — this is a one-time asset
+copy, not a frontend build pipeline.

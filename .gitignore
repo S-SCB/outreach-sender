@@ -1,6 +1,10 @@
 .worktrees/
+.superpowers/
 data/
 exports/
 __pycache__/
 *.pyc
 .venv/
+node_modules/
+app/web/static/vendor/quill/quill.min.js
+app/web/static/vendor/quill/quill.snow.css

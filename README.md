@@ -7,9 +7,12 @@ connected Gmail accounts in one place.
 ## Setup
 
     pip install -r requirements.txt
+    npm install
 
-Download Quill.js (1.3.7+) `quill.min.js` and `quill.snow.css` into
-`app/web/static/vendor/quill/` (see the README.txt there).
+`npm install` vendors the Quill.js rich-text editor assets into
+`app/web/static/vendor/quill/` (via the `postinstall` script — see the
+README.txt there). Requires Node.js/npm; there's no other frontend
+build step.
 
 ## Run
 
