@@ -83,6 +83,27 @@ def test_thread_creation_sanitizes_html_and_stores_attachment(client, db_direct)
     on_disk = file_storage.read(settings.attachments_dir, atts[0]["stored_path"])
     assert on_disk == attachment_bytes
 
+def test_write_now_with_nonstandard_cadence_missing_fields_errors_and_creates_nothing(client, db_direct):
+    accounts_repo.create(db_direct, **make_account())
+    response = client.post("/threads/new", data={
+        "company": "Acme", "contact_label": "Jane", "to_email": "jane@acme.com",
+        "cc_email": "", "bcc_email": "", "from_account": "a@gmail.com",
+        "cadence_days": "3,7,14", "post_cadence_behavior": "complete",
+        "follow_up_mode": "write_now",
+        "base_subject": "Intro", "base_body": "Hi Jane", "base_mode": "send_now",
+        # Only the default day-5/11/18 fields are filled in, none of which
+        # match the 3/7/14 cadence the user actually typed.
+        "followup_subject_5": "Following up", "followup_body_5": "Just checking in",
+    })
+    assert response.status_code == 200
+    assert "day 3 is missing" in response.text.lower()
+    assert db_direct.execute(
+        "SELECT * FROM threads WHERE company='Acme'"
+    ).fetchone() is None
+    assert db_direct.execute(
+        "SELECT * FROM sends WHERE subject = 'Intro'"
+    ).fetchone() is None
+
 def test_thread_creation_blocked_when_hard_capped(client, db_direct):
     accounts_repo.create(db_direct, **make_account(daily_cap_override=1, hard_block_enabled=True))
     sid = sends_repo.create(db_direct, to_email="z@z.com", from_account="a@gmail.com", subject="X")

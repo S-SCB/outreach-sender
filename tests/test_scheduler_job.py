@@ -58,6 +58,44 @@ def test_run_once_continues_after_one_row_fails(db, tmp_path):
     assert row2["status"] == "sent"
     assert row2["message_id"]
 
+def test_run_once_skips_hard_blocked_account_leaving_row_scheduled(db, tmp_path):
+    accounts_repo.create(db, **make_account(daily_cap_override=1, hard_block_enabled=True))
+    sent_sid = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                                  subject="Already sent today", status="sent")
+    sends_repo.update(db, sent_sid, sent_at=datetime.now().isoformat())
+    due_sid = sends_repo.create(db, to_email="z@y.com", from_account="a@gmail.com",
+                                 subject="Due but capped", body_text="hi",
+                                 scheduled_for=(datetime.now() - timedelta(minutes=1)).isoformat(),
+                                 status="scheduled")
+    with patch("app.jobs.scheduler_job.smtp_client.send") as mock_send:
+        count = scheduler_job.run_once(db, str(tmp_path))
+        mock_send.assert_not_called()
+    assert count == 0
+    row = sends_repo.get(db, due_sid)
+    assert row["status"] == "scheduled"
+    assert row["message_id"] is None
+
+def test_run_once_hard_block_on_one_account_does_not_affect_others(db, tmp_path):
+    accounts_repo.create(db, **make_account(daily_cap_override=1, hard_block_enabled=True))
+    accounts_repo.create(db, **make_account(email="b@gmail.com"))
+    sent_sid = sends_repo.create(db, to_email="x@y.com", from_account="a@gmail.com",
+                                  subject="Already sent today", status="sent")
+    sends_repo.update(db, sent_sid, sent_at=datetime.now().isoformat())
+    blocked_sid = sends_repo.create(db, to_email="z@y.com", from_account="a@gmail.com",
+                                     subject="Blocked", body_text="hi",
+                                     scheduled_for=(datetime.now() - timedelta(minutes=1)).isoformat(),
+                                     status="scheduled")
+    ok_sid = sends_repo.create(db, to_email="w@y.com", from_account="b@gmail.com",
+                                subject="Not blocked", body_text="hi",
+                                scheduled_for=(datetime.now() - timedelta(minutes=1)).isoformat(),
+                                status="scheduled")
+    with patch("app.jobs.scheduler_job.smtp_client.send") as mock_send:
+        count = scheduler_job.run_once(db, str(tmp_path))
+        mock_send.assert_called_once()
+    assert count == 1
+    assert sends_repo.get(db, blocked_sid)["status"] == "scheduled"
+    assert sends_repo.get(db, ok_sid)["status"] == "sent"
+
 def test_run_once_also_applies_post_cadence_behavior(db, tmp_path):
     from app.db import threads_repo
     accounts_repo.create(db, **make_account())

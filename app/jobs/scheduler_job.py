@@ -3,12 +3,18 @@ from email.utils import make_msgid
 from app.db import sends_repo, accounts_repo, attachments_repo
 from app.email_sender import smtp_client
 from app.storage import files
-from app.services import cadence
+from app.services import cadence, caps
 
 def run_once(conn, attachments_base_dir: str, now: datetime | None = None) -> int:
     now = now or datetime.now()
     sent_count = 0
     for send_row in sends_repo.due_now(conn, now.isoformat()):
+        cap_result = caps.check(conn, send_row["from_account"])
+        if cap_result["hard_blocked"]:
+            # Leave the row as "scheduled" (not failed) -- the cap resets
+            # tomorrow, so it should be picked up automatically on a future
+            # tick once the account is back under the cap.
+            continue
         try:
             account = accounts_repo.get(conn, send_row["from_account"])
             message_id = make_msgid()

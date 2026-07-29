@@ -19,12 +19,17 @@ def create_account(
     display_name: str = Form(""), domain: str = Form(...),
     smtp_host: str = Form(...), smtp_port: int = Form(...),
     imap_host: str = Form(...), imap_port: int = Form(...),
+    daily_cap_override: str = Form(""), hard_block_enabled: bool = Form(False),
+    warmup_started_on: str = Form(""),
     db=Depends(get_db),
 ):
     accounts_repo.create(
         db, email=email, app_password=app_password, display_name=display_name,
         domain=domain, smtp_host=smtp_host, smtp_port=smtp_port,
         imap_host=imap_host, imap_port=imap_port,
+        daily_cap_override=int(daily_cap_override) if daily_cap_override else None,
+        hard_block_enabled=hard_block_enabled,
+        warmup_started_on=warmup_started_on or None,
     )
     return RedirectResponse("/accounts", status_code=303)
 
@@ -38,6 +43,7 @@ def toggle_active(email: str, db=Depends(get_db)):
 def update_account(
     email: str, display_name: str = Form(""),
     daily_cap_override: str = Form(""), hard_block_enabled: bool = Form(False),
+    warmup_started_on: str = Form(""),
     db=Depends(get_db),
 ):
     accounts_repo.update(
@@ -45,5 +51,6 @@ def update_account(
         display_name=display_name,
         daily_cap_override=int(daily_cap_override) if daily_cap_override else None,
         hard_block_enabled=int(hard_block_enabled),
+        warmup_started_on=warmup_started_on or None,
     )
     return RedirectResponse("/accounts", status_code=303)

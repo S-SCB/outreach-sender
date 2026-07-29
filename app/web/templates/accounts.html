@@ -2,14 +2,35 @@
 {% block content %}
 <h1>Accounts</h1>
 <table>
-  <tr><th>Email</th><th>Domain</th><th>Active</th><th>Cap override</th><th>Hard block</th><th></th></tr>
+  <tr><th>Email</th><th>Domain</th><th>Active</th><th>Cap override</th><th>Hard block</th><th>Warmup started</th><th></th></tr>
   {% for a in accounts %}
   <tr>
     <td>{{ a.email }}</td><td>{{ a.domain }}</td><td>{{ "Yes" if a.active else "No" }}</td>
     <td>{{ a.daily_cap_override or "" }}</td><td>{{ "On" if a.hard_block_enabled else "Off" }}</td>
+    <td>{{ a.warmup_started_on or "" }}</td>
     <td>
       <form method="post" action="/accounts/{{ a.email }}/toggle-active">
         <button type="submit">{{ "Deactivate" if a.active else "Activate" }}</button>
+      </form>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="7">
+      <form method="post" action="/accounts/{{ a.email }}/update">
+        <input name="display_name" value="{{ a.display_name or '' }}" placeholder="Display name">
+        <label>Cap override
+          <input type="number" name="daily_cap_override" min="0"
+                 value="{{ a.daily_cap_override if a.daily_cap_override is not none else '' }}"
+                 placeholder="(use default)">
+        </label>
+        <label>
+          <input type="checkbox" name="hard_block_enabled" value="true" {% if a.hard_block_enabled %}checked{% endif %}>
+          Hard block
+        </label>
+        <label>Warmup started on
+          <input type="date" name="warmup_started_on" value="{{ a.warmup_started_on or '' }}">
+        </label>
+        <button type="submit">Save</button>
       </form>
     </td>
   </tr>
@@ -26,6 +47,13 @@
   <input name="smtp_port" value="587" required>
   <input name="imap_host" value="imap.gmail.com" required>
   <input name="imap_port" value="993" required>
+  <label>Cap override
+    <input type="number" name="daily_cap_override" min="0" placeholder="(use default)">
+  </label>
+  <label><input type="checkbox" name="hard_block_enabled" value="true"> Hard block</label>
+  <label>Warmup started on
+    <input type="date" name="warmup_started_on">
+  </label>
   <button type="submit">Add account</button>
 </form>
 {% endblock %}
