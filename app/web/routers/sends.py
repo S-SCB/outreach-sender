@@ -18,7 +18,7 @@ def edit_form(send_id: int, request: Request, db=Depends(get_db)):
     send = sends_repo.get(db, send_id)
     if not send or send["status"] != "scheduled":
         raise HTTPException(status_code=404, detail="Send not found or no longer editable")
-    return templates.TemplateResponse("send_edit.html", {
+    return templates.TemplateResponse(request, "send_edit.html", {
         "request": request, "send": send,
     })
 

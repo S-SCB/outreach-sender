@@ -14,7 +14,7 @@ templates = Jinja2Templates(directory="app/web/templates")
 
 @router.get("/threads/new")
 def new_thread_form(request: Request, db=Depends(get_db)):
-    return templates.TemplateResponse("thread_new.html", {
+    return templates.TemplateResponse(request, "thread_new.html", {
         "request": request, "accounts": accounts_repo.list_active(db),
     })
 
@@ -28,7 +28,7 @@ async def create_thread(request: Request, db=Depends(get_db)):
             subject = form.get(f"followup_subject_{day}")
             body = form.get(f"followup_body_{day}")
             if not subject or not body:
-                return templates.TemplateResponse("thread_new.html", {
+                return templates.TemplateResponse(request, "thread_new.html", {
                     "request": request, "accounts": accounts_repo.list_active(db),
                     "error": f"Please provide a subject and body for every follow-up day "
                              f"in your cadence (day {day} is missing).",
@@ -36,7 +36,7 @@ async def create_thread(request: Request, db=Depends(get_db)):
 
     cap_result = caps.check(db, form["from_account"])
     if cap_result["hard_blocked"]:
-        return templates.TemplateResponse("thread_new.html", {
+        return templates.TemplateResponse(request, "thread_new.html", {
             "request": request, "accounts": accounts_repo.list_active(db),
             "error": f"Daily cap ({cap_result['cap']}) reached for {form['from_account']}; hard block is on.",
         })

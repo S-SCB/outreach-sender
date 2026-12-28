@@ -16,7 +16,7 @@ def unified_inbox(request: Request, db=Depends(get_db)):
     attachments_by_message = {
         m["id"]: attachments_repo.list_for(db, "inbox_message", m["id"]) for m in messages
     }
-    return templates.TemplateResponse("inbox.html", {
+    return templates.TemplateResponse(request, "inbox.html", {
         "request": request, "messages": messages,
         "attachments_by_message": attachments_by_message,
     })

@@ -18,7 +18,7 @@ def _list_exports(exports_dir: str) -> list[str]:
 @router.get("/")
 def dashboard(request: Request, db=Depends(get_db)):
     settings = get_settings()
-    return templates.TemplateResponse("dashboard.html", {
+    return templates.TemplateResponse(request, "dashboard.html", {
         "request": request,
         "due_today": cadence.due_today(db),
         "due_this_week": cadence.due_this_week(db),

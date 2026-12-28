@@ -10,7 +10,7 @@ templates = Jinja2Templates(directory="app/web/templates")
 
 @router.get("/threads")
 def list_threads(request: Request, db=Depends(get_db)):
-    return templates.TemplateResponse("threads_list.html", {
+    return templates.TemplateResponse(request, "threads_list.html", {
         "request": request, "threads": threads_repo.list_all(db),
     })
 
@@ -40,7 +40,7 @@ def thread_detail(thread_id: int, request: Request, db=Depends(get_db)):
     if not thread:
         raise HTTPException(status_code=404, detail="Thread not found")
     return templates.TemplateResponse(
-        "thread_detail.html", _detail_context(request, db, thread, thread_id)
+        request, "thread_detail.html", _detail_context(request, db, thread, thread_id)
     )
 
 @router.post("/threads/{thread_id}/status")
@@ -55,7 +55,7 @@ def update_status(thread_id: int, request: Request, status: str = Form(...),
                                  lock=status in ("replied", "bounced", "completed"))
     except ValueError:
         return templates.TemplateResponse(
-            "thread_detail.html",
+            request, "thread_detail.html",
             _detail_context(request, db, thread, thread_id,
                              error=f"Invalid status: {status!r}"),
         )

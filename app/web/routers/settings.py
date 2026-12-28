@@ -9,7 +9,7 @@ templates = Jinja2Templates(directory="app/web/templates")
 
 @router.get("/settings")
 def show_settings(request: Request, db=Depends(get_db)):
-    return templates.TemplateResponse("settings.html", {
+    return templates.TemplateResponse(request, "settings.html", {
         "request": request,
         "default_daily_cap": settings_repo.get(db, "default_daily_cap", "20"),
         "scheduler_interval_minutes": settings_repo.get(db, "scheduler_interval_minutes", "2"),

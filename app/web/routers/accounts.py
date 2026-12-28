@@ -9,7 +9,7 @@ templates = Jinja2Templates(directory="app/web/templates")
 
 @router.get("/accounts")
 def list_accounts(request: Request, db=Depends(get_db)):
-    return templates.TemplateResponse("accounts.html", {
+    return templates.TemplateResponse(request, "accounts.html", {
         "request": request, "accounts": accounts_repo.list_all(db),
     })
 

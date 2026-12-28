@@ -15,7 +15,7 @@ templates = Jinja2Templates(directory="app/web/templates")
 
 @router.get("/compose")
 def compose_form(request: Request, db=Depends(get_db)):
-    return templates.TemplateResponse("compose.html", {
+    return templates.TemplateResponse(request, "compose.html", {
         "request": request,
         "accounts": accounts_repo.list_active(db),
         "threads": threads_repo.list_by_status(db, "active"),
@@ -33,7 +33,7 @@ def submit_compose(
 ):
     cap_result = caps.check(db, from_account)
     if cap_result["hard_blocked"]:
-        return templates.TemplateResponse("compose.html", {
+        return templates.TemplateResponse(request, "compose.html", {
             "request": request, "accounts": accounts_repo.list_active(db),
             "threads": threads_repo.list_by_status(db, "active"),
             "error": f"Daily cap ({cap_result['cap']}) reached for {from_account}; hard block is on.",
@@ -46,7 +46,7 @@ def submit_compose(
         try:
             base_time = datetime.fromisoformat(scheduled_for)
         except ValueError:
-            return templates.TemplateResponse("compose.html", {
+            return templates.TemplateResponse(request, "compose.html", {
                 "request": request, "accounts": accounts_repo.list_active(db),
                 "threads": threads_repo.list_by_status(db, "active"),
                 "error": "Please choose a valid date/time to schedule for.",
